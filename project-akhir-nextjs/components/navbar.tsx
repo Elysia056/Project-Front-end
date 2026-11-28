@@ -4,7 +4,7 @@ import Button from "react-bootstrap/Button";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
-import { Akun, ambilUserLogin } from "@/lib/auth";
+import { Akun, ambilUserLogin, logout } from "@/lib/auth";
 import { scrollKeSection } from "@/lib/scroll";
 import type { KontenNavbar } from "@/lib/konten";
 
@@ -17,7 +17,7 @@ function NavigationBar({ aktif, data }: NavbarProps) {
   const [menuTerbuka, setMenuTerbuka] = useState(false);
   const [user, setUser] = useState<Akun | null>(null);
 
-  // Tombol auth di navbar (MASUK atau nama user)
+  // Tombol auth di navbar (MASUK atau nama user + KELUAR)
   useEffect(() => {
     setUser(ambilUserLogin());
   }, []);
@@ -58,34 +58,37 @@ function NavigationBar({ aktif, data }: NavbarProps) {
               </Nav.Link>
             ))}
             {user ? (
-              <Nav.Link
-                href={user.role === "admin" ? "/admin" : "/user"}
-                className="nav-user-badge"
-                title="Buka Dashboard"
-              >
-                <span className="nav-user-name">{user.username}</span>
-              </Nav.Link>
+              <>
+                <Nav.Link
+                  href={user.role === "admin" ? "/admin" : "/user"}
+                  className="nav-user-badge"
+                  title="Buka Dashboard"
+                >
+                  <span className="nav-user-name">{user.username}</span>
+                </Nav.Link>
+                <Button
+                  type="button"
+                  variant="amber"
+                  size="sm"
+                  className="ms-lg-2 mt-2 mt-lg-0 px-3"
+                  onClick={() => {
+                    setMenuTerbuka(false);
+                    logout();
+                  }}
+                >
+                  KELUAR
+                </Button>
+              </>
             ) : (
               <Button
-              href="#pesan"
-              variant="amber"
-              size="sm"
-              className="ms-lg-2 mt-2 mt-lg-0 px-3"
-              onClick={(e) => handleKlik(e, "#pesan")}
-            >
-              {data.tombolPesan}
-            </Button>
-              // <Nav.Link href="/login">{data.labelMasuk}</Nav.Link>
+                href="/login"
+                variant="outline-amber"
+                size="sm"
+                className="ms-lg-2 mt-2 mt-lg-0 px-3"
+              >
+                {data.labelMasuk}
+              </Button>
             )}
-            <Button
-              href="login"
-              variant="amber"
-              size="sm"
-              className="ms-lg-2 mt-2 mt-lg-0 px-3"
-              onClick={(e) => handleKlik(e, "login")}
-            >
-              {data.labelMasuk}
-            </Button>
           </Nav>
         </Navbar.Collapse>
       </Container>
