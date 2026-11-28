@@ -6,6 +6,7 @@ import Button from "react-bootstrap/Button";
 import Card from "react-bootstrap/Card";
 import Container from "react-bootstrap/Container";
 import Form from "react-bootstrap/Form";
+import InputGroup from "react-bootstrap/InputGroup";
 import Table from "react-bootstrap/Table";
 import { Row, Col } from "react-bootstrap";
 import Nav from "react-bootstrap/Nav";
@@ -28,6 +29,8 @@ export default function AdminPage() {
   const [daftarPesanan, setDaftarPesanan] = useState<Pesanan[]>([]);
   const [buktiSrc, setBuktiSrc] = useState<string | null>(null);
   const [tab, setTab] = useState<"pesanan" | "website">("pesanan");
+  const [filterStatus, setFilterStatus] = useState<string>("Semua");
+  const [kataKunci, setKataKunci] = useState<string>("");
 
   useEffect(() => {
     if (!admin) return;
@@ -93,6 +96,19 @@ export default function AdminPage() {
     if (pesanan.status !== "Dibatalkan") {
       totalPendapatan += pesanan.totalBayar || 0;
     }
+  });
+
+  const daftarFilter = ["Semua", "Diproses", "Dikirim", "Selesai", "Dibatalkan"];
+  const query = kataKunci.trim().toLowerCase();
+
+  const pesananTersaring = daftarPesanan.filter((p) => {
+    const cocokStatus = filterStatus === "Semua" || p.status === filterStatus;
+    const cocokCari =
+      !query ||
+      p.id.toLowerCase().includes(query) ||
+      p.nama.toLowerCase().includes(query) ||
+      p.email.toLowerCase().includes(query);
+    return cocokStatus && cocokCari;
   });
 
   return (
@@ -164,6 +180,52 @@ export default function AdminPage() {
             ))}
           </Row>
 
+          {/* Bar Filter Status & Pencarian */}
+          <div className="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-3">
+            <div className="d-flex flex-wrap gap-2">
+              {daftarFilter.map((status) => {
+                const jumlah =
+                  status === "Semua"
+                    ? daftarPesanan.length
+                    : daftarPesanan.filter((p) => p.status === status).length;
+                const aktif = filterStatus === status;
+
+                return (
+                  <Button
+                    key={status}
+                    size="sm"
+                    variant={aktif ? "dark" : "outline-secondary"}
+                    className="rounded-pill px-3"
+                    onClick={() => setFilterStatus(status)}
+                  >
+                    {status}{" "}
+                    <Badge
+                      bg={aktif ? "warning" : "secondary"}
+                      text={aktif ? "dark" : undefined}
+                      className="ms-1 rounded-pill"
+                    >
+                      {jumlah}
+                    </Badge>
+                  </Button>
+                );
+              })}
+            </div>
+
+            <InputGroup size="sm" style={{ maxWidth: 300 }}>
+              <Form.Control
+                type="search"
+                placeholder="Cari tiket, nama, atau email..."
+                value={kataKunci}
+                onChange={(e) => setKataKunci(e.target.value)}
+              />
+              {kataKunci && (
+                <Button variant="outline-secondary" onClick={() => setKataKunci("")}>
+                  Reset
+                </Button>
+              )}
+            </InputGroup>
+          </div>
+
           <Card className="shadow-sm">
             <Card.Body>
               <Table responsive hover className="align-middle mb-0">
@@ -189,7 +251,7 @@ export default function AdminPage() {
                   </tr>
                 </thead>
                 <tbody id="tabelPesananBody">
-                  {daftarPesanan.map((pesanan) => (
+                  {pesananTersaring.map((pesanan) => (
                     <tr key={pesanan.id}>
                       <td>{pesanan.id}</td>
                       <td>{pesanan.nama}</td>
@@ -240,7 +302,6 @@ export default function AdminPage() {
                             backgroundColor: WARNA_STATUS[pesanan.status]?.bg,
                             color: WARNA_STATUS[pesanan.status]?.teks,
                             borderColor: WARNA_STATUS[pesanan.status]?.border,
-                            
                           }}
                         >
                         <option value="Diproses"   style={{ color: "#24170e", backgroundColor: "#fff" }}>Diproses</option>
@@ -287,6 +348,15 @@ export default function AdminPage() {
                 Belum ada pesanan yang masuk. Pesanan baru dari form{" "}
                 <Alert.Link href="/#pesan">Pesan</Alert.Link> akan otomatis
                 muncul di sini.
+              </Alert>
+
+              <Alert
+                variant="secondary"
+                className="mt-3 mb-0"
+                show={daftarPesanan.length > 0 && pesananTersaring.length === 0}
+              >
+                Tidak ada pesanan yang cocok dengan filter <strong>{filterStatus}</strong>
+                {kataKunci ? ` dan kata kunci "${kataKunci}"` : ""}.
               </Alert>
             </Card.Body>
           </Card>

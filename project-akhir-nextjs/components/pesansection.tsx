@@ -60,6 +60,7 @@ function buatRekeningInfo(data: KontenPesan): Record<string, InfoBayar> {
 }
 
 const STATUS_AWAL = "Ketik alamat atau klik peta di bawah untuk pilih lokasi antar";
+const MAKS_JARAK_MEDAN_KM = 30;
 
 function PesanSection({ data }: { data: KontenPesan }) {
   // Pengaturan dari admin: harga, tarif ongkir, varian, lokasi toko, dan rekening
@@ -109,6 +110,7 @@ function PesanSection({ data }: { data: KontenPesan }) {
   
   const subtotal = HARGA_PER_LOYANG * totalLoyang;
   const jarakAngka = parseFloat(jarak) || 0;
+  const melebihiBatasMedan = isDalamMedan(alamat) && jarakAngka > MAKS_JARAK_MEDAN_KM;
   
   // Panggil hitungOngkir dengan parameter baru
   const ongkir = hitungOngkir(jarakAngka, data.tarifPerKm, alamat, totalLoyang);
@@ -170,10 +172,18 @@ function PesanSection({ data }: { data: KontenPesan }) {
     const jarakHitung = hitungJarakHaversine(LOKASI_TOKO.lat, LOKASI_TOKO.lng, lat, lng);
     const jarakBulat = Math.round(jarakHitung * 10) / 10;
     setJarak(String(jarakBulat));
-    setStatus({
-      teks: "✓ Jarak dari toko: " + jarakBulat + " km (dari peta)",
-      warna: "#2e7d32",
-    });
+
+   if (jarakBulat > MAKS_JARAK_MEDAN_KM && isDalamMedan(alamat)) {
+      setStatus({
+        teks: `⚠ Jarak ${jarakBulat} km melebihi batas kurir Medan (maks. ${MAKS_JARAK_MEDAN_KM} km).`,
+        warna: "#8a2f24",
+      });
+    } else {
+      setStatus({
+        teks: "✓ Jarak dari toko: " + jarakBulat + " km (dari peta)",
+        warna: "#2e7d32",
+      });
+    }
 
     if (!alamatManual) {
       reverseGeocode(lat, lng);
@@ -291,6 +301,13 @@ function PesanSection({ data }: { data: KontenPesan }) {
     if (jarakAngka <= 0 && isDalamMedan(alamatBersih)) {
       alert(
         'Jarak belum terhitung. Mohon pilih lokasi antar di peta atau klik "Cari dari Alamat".'
+      );
+      return;
+    }
+
+    if (melebihiBatasMedan) {
+      alert(
+        `Jarak pengantaran kurir lokal Medan maksimal ${MAKS_JARAK_MEDAN_KM} km. Silakan pilih titik lokasi yang lebih dekat atau sesuaikan alamat pengiriman.`
       );
       return;
     }
@@ -536,7 +553,9 @@ function PesanSection({ data }: { data: KontenPesan }) {
                   </Form.Group>
 
                   <Form.Group className="mb-3" controlId="jarakAntar">
-                    <Form.Label>Jarak Antar (km) - otomatis</Form.Label>
+                    <Form.Label>
+                      Jarak Antar (km) - otomatis (Maks. {MAKS_JARAK_MEDAN_KM} km Dalam Medan)
+                    </Form.Label>
                     <Form.Control
                       type="number"
                       name="jarakAntar"
@@ -547,11 +566,16 @@ function PesanSection({ data }: { data: KontenPesan }) {
                       required
                       value={jarak}
                     />
-                    <Form.Text className="form-hint-mono" id="estimasiOngkir">
-                      {isDalamMedan(alamat) 
-                        ? `Estimasi ongkir (Dalam Medan): ${formatRupiah(ongkir)}` 
-                        : `Estimasi ongkir (Luar Medan via JNE): ${formatRupiah(ongkir)}`
-                      }
+                    <Form.Text
+                      className="form-hint-mono"
+                      id="estimasiOngkir"
+                      style={melebihiBatasMedan ? { color: "#8a2f24", fontWeight: 700 } : undefined}
+                    >
+                      {melebihiBatasMedan
+                        ? `Jarak melebihi batas pengantaran Dalam Medan (${MAKS_JARAK_MEDAN_KM} km).`
+                        : isDalamMedan(alamat)
+                          ? `Estimasi ongkir (Dalam Medan): ${formatRupiah(ongkir)}`
+                          : `Estimasi ongkir (Luar Medan via JNE): ${formatRupiah(ongkir)}`}
                     </Form.Text>
                   </Form.Group>
 
@@ -636,7 +660,7 @@ function PesanSection({ data }: { data: KontenPesan }) {
                     type="submit"
                     variant="dark"
                     className="w-100 py-3"
-                    disabled={menyimpan}
+                    disabled={menyimpan || melebihiBatasMedan}
                   >
                     {menyimpan ? "Menyimpan..." : "Kirim Pesanan"}
                   </Button>
