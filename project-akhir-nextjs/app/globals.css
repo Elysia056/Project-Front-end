@@ -276,14 +276,11 @@ body {
 
 .slice-crust {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 60%;
+  inset: 0;
+  width: 100%;
   background-color: var(--accent-crust);
   background-size: cover;
   background-position: center;
-  border-left: 2px solid var(--text-main);
   overflow: hidden;
   transition: none;
 }
