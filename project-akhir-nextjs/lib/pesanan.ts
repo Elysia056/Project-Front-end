@@ -59,36 +59,30 @@ export function formatRupiah(angka: number): string {
   return "Rp " + angka.toLocaleString("id-ID");
 }
 
-// Konstanta untuk perhitungan ongkir luar kota
-export const BERAT_PER_LOYANG_KG = 0.5; // Asumsi 1 loyang = 0.5 kg
-export const ONGKIR_JNE_PER_KG = 20000; // Asumsi tarif JNE REG
-
-// Fungsi untuk mengecek apakah alamat masih di Medan
+// Cek apakah alamat pengiriman berada di dalam Kota Medan
 export function isDalamMedan(alamat: string): boolean {
-  return alamat.toLowerCase().includes("medan");
+  const teks = alamat.trim().toLowerCase();
+  if (!teks) return true; // default sebelum alamat diisi
+  return teks.includes("medan");
 }
 
 // Harga per loyang, tarif per km, dan lokasi toko sekarang diatur admin (tabel Konten, kunci "pesan")
-// Ditambahkan parameter alamat dan totalLoyang untuk membedakan dalam/luar Medan
+// Ongkir Dalam Medan: per km (maksimal mentok di Rp 20.000 agar lebih murah dari luar kota)
+// Ongkir Luar Medan (via JNE): Rp 35.000 per kelipatan 2 loyang
 export function hitungOngkir(
   jarak: number,
   tarifPerKm: number,
-  alamat: string,
-  totalLoyang: number
+  alamat: string = "Medan",
+  totalLoyang: number = 1
 ): number {
-  if (!alamat) return 0;
-
-  // Jika di dalam Medan -> Pakai tarif per km (Haversine)
-  if (isDalamMedan(alamat)) {
-    const jarakBulat = Math.max(1, Math.ceil(jarak));
-    return jarakBulat * tarifPerKm;
+  if (!isDalamMedan(alamat)) {
+    const paket = Math.max(1, Math.ceil(totalLoyang / 2));
+    return paket * 35000;
   }
 
-  // Jika di luar Medan -> Pakai tarif JNE per kg
-  const totalBerat = Math.ceil(totalLoyang * BERAT_PER_LOYANG_KG);
-  const beratDitagih = Math.max(1, totalBerat); 
-  
-  return beratDitagih * ONGKIR_JNE_PER_KG;
+  const jarakBulat = Math.max(1, Math.ceil(jarak));
+  const ongkirHitung = jarakBulat * tarifPerKm;
+  return Math.min(ongkirHitung, 20000);
 }
 
 export function hitungJarakHaversine(
