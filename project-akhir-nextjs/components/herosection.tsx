@@ -99,10 +99,8 @@ function HeroSection({ data }: { data: KontenHero }) {
                   className="slice-crust"
                   id="sliceCrust"
                   style={{
-                    width: 100 - persen + "%",
-                    ...(data.gambarKulit
-                      ? { backgroundImage: `url('${data.gambarKulit}')` }
-                      : {}),
+                    clipPath: `inset(0 0 0 ${persen}%)`,
+                    backgroundImage: `url('${data.gambarKulit}')`,
                   }}
                 >
                   <div className="crust-badge">{data.labelKulit}</div>
