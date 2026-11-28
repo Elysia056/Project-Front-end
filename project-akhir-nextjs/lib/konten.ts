@@ -74,6 +74,8 @@ export interface KontenFooter {
   judulBesar: string;
   hakCipta: string;
   tombolKembali: string;
+  alamat: string;
+  sosial: { label: string; href: string; ikon: string }[];
 }
 
 export interface SemuaKonten {
@@ -240,6 +242,13 @@ export const KONTEN_DEFAULT: SemuaKonten = {
     judulBesar: "BIKA AMBON",
     hakCipta: "\u00a9 2026 Kelompok 1",
     tombolKembali: "KEMBALI KE ATAS",
+    alamat: "Jl. Mojopahit No.70 A-C, Petisah Tengah, Kec. Medan Petisah, Kota Medan, Sumatera Utara 20112",
+    sosial: [
+      { label: "Instagram", href: "https://instagram.com/", ikon: "bx bxl-instagram" },
+      { label: "WhatsApp", href: "https://wa.me/6281234567890", ikon: "bx bxl-whatsapp" },
+      { label: "TikTok", href: "https://tiktok.com/", ikon: "bx bxl-tiktok" },
+      { label: "Facebook", href: "https://facebook.com/", ikon: "bx bxl-facebook-square" },
+    ],
   },
 };
 

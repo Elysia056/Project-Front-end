@@ -19,6 +19,7 @@ import {
   formatRupiah,
   hitungJarakHaversine,
   hitungOngkir,
+  isDalamMedan,
 } from "@/lib/pesanan";
 
 interface InfoBayar {
@@ -105,9 +106,12 @@ function PesanSection({ data }: { data: KontenPesan }) {
   const totalLoyang = pilihan.reduce((total, item) => total + item.jumlah, 0);
   const ubahJumlahRasa = (rasa: string, selisih: number) =>
     setJumlahRasa((lama) => ({ ...lama, [rasa]: Math.max(0, (lama[rasa] ?? 0) + selisih) }));
+  
   const subtotal = HARGA_PER_LOYANG * totalLoyang;
   const jarakAngka = parseFloat(jarak) || 0;
-  const ongkir = hitungOngkir(jarakAngka, data.tarifPerKm);
+  
+  // Panggil hitungOngkir dengan parameter baru
+  const ongkir = hitungOngkir(jarakAngka, data.tarifPerKm, alamat, totalLoyang);
   const total = subtotal + ongkir;
 
   const infoBayar = REKENING_INFO[metodeBayar];
@@ -284,7 +288,7 @@ function PesanSection({ data }: { data: KontenPesan }) {
       return;
     }
 
-    if (jarakAngka <= 0) {
+    if (jarakAngka <= 0 && isDalamMedan(alamatBersih)) {
       alert(
         'Jarak belum terhitung. Mohon pilih lokasi antar di peta atau klik "Cari dari Alamat".'
       );
@@ -313,7 +317,7 @@ function PesanSection({ data }: { data: KontenPesan }) {
       items: pilihan,
       catatan: catatan.trim(),
       alamat: alamatBersih,
-      jarak: jarakAngka,
+      jarak: isDalamMedan(alamatBersih) ? jarakAngka : 0,
       metodeBayar: metodeBayar,
       buktiTransfer: buktiBase64 || null,
     };
@@ -544,7 +548,10 @@ function PesanSection({ data }: { data: KontenPesan }) {
                       value={jarak}
                     />
                     <Form.Text className="form-hint-mono" id="estimasiOngkir">
-                      Estimasi ongkir: {formatRupiah(ongkir)}
+                      {isDalamMedan(alamat) 
+                        ? `Estimasi ongkir (Dalam Medan): ${formatRupiah(ongkir)}` 
+                        : `Estimasi ongkir (Luar Medan via JNE): ${formatRupiah(ongkir)}`
+                      }
                     </Form.Text>
                   </Form.Group>
 

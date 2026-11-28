@@ -59,10 +59,36 @@ export function formatRupiah(angka: number): string {
   return "Rp " + angka.toLocaleString("id-ID");
 }
 
+// Konstanta untuk perhitungan ongkir luar kota
+export const BERAT_PER_LOYANG_KG = 0.5; // Asumsi 1 loyang = 0.5 kg
+export const ONGKIR_JNE_PER_KG = 20000; // Asumsi tarif JNE REG
+
+// Fungsi untuk mengecek apakah alamat masih di Medan
+export function isDalamMedan(alamat: string): boolean {
+  return alamat.toLowerCase().includes("medan");
+}
+
 // Harga per loyang, tarif per km, dan lokasi toko sekarang diatur admin (tabel Konten, kunci "pesan")
-export function hitungOngkir(jarak: number, tarifPerKm: number): number {
-  const jarakBulat = Math.max(1, Math.ceil(jarak));
-  return jarakBulat * tarifPerKm;
+// Ditambahkan parameter alamat dan totalLoyang untuk membedakan dalam/luar Medan
+export function hitungOngkir(
+  jarak: number,
+  tarifPerKm: number,
+  alamat: string,
+  totalLoyang: number
+): number {
+  if (!alamat) return 0;
+
+  // Jika di dalam Medan -> Pakai tarif per km (Haversine)
+  if (isDalamMedan(alamat)) {
+    const jarakBulat = Math.max(1, Math.ceil(jarak));
+    return jarakBulat * tarifPerKm;
+  }
+
+  // Jika di luar Medan -> Pakai tarif JNE per kg
+  const totalBerat = Math.ceil(totalLoyang * BERAT_PER_LOYANG_KG);
+  const beratDitagih = Math.max(1, totalBerat); 
+  
+  return beratDitagih * ONGKIR_JNE_PER_KG;
 }
 
 export function hitungJarakHaversine(

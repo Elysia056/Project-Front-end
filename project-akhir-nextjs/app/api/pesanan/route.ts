@@ -1,6 +1,7 @@
 // Route Handler: /api/pesanan
 // GET  -> admin: semua pesanan; pelanggan: hanya pesanan dengan email akunnya
-// POST -> menambah pesanan baru berisi satu atau beberapa rasa (harga dan ongkir dihitung di server)
+// POST -> menambah pesanan baru berisi satu atau beberapa rasa 
+//         (harga, ongkir, dan total dihitung di server berdasarkan pengaturan admin)
 import { prisma } from "@/lib/prisma";
 import { ambilSemuaKonten } from "@/lib/kontenserver";
 import { ambilUserSesi } from "@/lib/sesi";
@@ -32,18 +33,29 @@ export async function POST(request: Request) {
   const body = (await request.json()) as Partial<PesananInput>;
   const { nama, email, items, catatan, alamat, jarak, metodeBayar, buktiTransfer } = body;
 
-  // Validasi sederhana di sisi server
+  // 1. Validasi data wajib (tanpa mengecek jarak dulu)
   if (
     !nama?.trim() || !email?.trim() || !alamat?.trim() ||
-    !metodeBayar || !jarak || !Array.isArray(items) || items.length === 0
+    !metodeBayar || !Array.isArray(items) || items.length === 0
   ) {
     return Response.json({ message: "Data pesanan belum lengkap." }, { status: 400 });
   }
-  if (!(jarak > 0)) {
-    return Response.json({ message: "Jarak tidak valid." }, { status: 400 });
+
+  // 2. Validasi Jarak: 
+  // Jika alamat di dalam Medan, jarak wajib > 0.
+  // Jika alamat di luar Medan, jarak boleh 0 (karena ongkir dihitung pakai berat JNE).
+  const alamatLower = alamat.toLowerCase();
+  const isKotaMedan = alamatLower.includes("medan");
+
+  if (isKotaMedan && !(jarak && jarak > 0)) {
+    return Response.json({ message: "Jarak tidak valid untuk pengiriman dalam Medan." }, { status: 400 });
   }
 
-  // Harga dan ongkir dihitung di server dari pengaturan admin
+  if (jarak && jarak < 0) {
+    return Response.json({ message: "Jarak tidak boleh negatif." }, { status: 400 });
+  }
+
+  // Ambil pengaturan harga dan tarif dari admin
   const { pesan } = await ambilSemuaKonten();
   const harga = pesan.hargaPerLoyang;
 
@@ -63,19 +75,25 @@ export async function POST(request: Request) {
     }
     jumlahPerRasa.set(varian, (jumlahPerRasa.get(varian) ?? 0) + jumlah);
   }
+
   const rincian = [...jumlahPerRasa].map(([varian, jumlah]) => ({
     varian,
     jumlah,
     harga,
     subtotal: harga * jumlah,
   }));
+
   const totalLoyang = rincian.reduce((total, r) => total + r.jumlah, 0);
   if (totalLoyang > 1000) {
     return Response.json({ message: "Total pesanan maksimal 1000 loyang." }, { status: 400 });
   }
+
   const subtotal = harga * totalLoyang;
-  const ongkir = hitungOngkir(jarak, pesan.tarifPerKm);
+  
+  // Hitung ongkir menggunakan fungsi terbaru (otomatis mendeteksi dalam/luar Medan)
+  const ongkir = hitungOngkir(jarak || 0, pesan.tarifPerKm, alamat, totalLoyang);
   const totalBayar = subtotal + ongkir;
+
   // Ringkasan rasa untuk kolom varian, contoh: "Original Pandan x2, Keju Lembut x1"
   const ringkasan = rincian.map((r) => `${r.varian} \u00d7${r.jumlah}`).join(", ");
 
@@ -94,7 +112,8 @@ export async function POST(request: Request) {
           subtotal,
           catatan: catatan?.trim() ?? "",
           alamat: alamat.trim(),
-          jarak,
+          // Simpan jarak 0 jika di luar Medan, simpan jarak asli jika di dalam Medan
+          jarak: isKotaMedan ? (jarak || 0) : 0,
           ongkir,
           metodeBayar,
           buktiTransfer: buktiTransfer || null,

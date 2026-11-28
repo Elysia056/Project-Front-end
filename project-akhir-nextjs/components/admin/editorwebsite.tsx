@@ -1,5 +1,4 @@
 "use client";
-// Editor website: admin mengubah teks dan gambar tiap bagian website dari halaman admin.
 import { createContext, useContext, useEffect, useState } from "react";
 import Alert from "react-bootstrap/Alert";
 import Form from "react-bootstrap/Form";
@@ -31,10 +30,8 @@ const PILIHAN_IKON = [
   { nilai: "bx bxl-twitter", label: "X / Twitter" },
 ];
 
-// Supaya isi yang sudah disimpan tetap terlihat saat admin pindah bagian lalu kembali
 const PerbaruiKonten = createContext<(kunci: KunciKonten, nilai: unknown) => void>(() => {});
 
-// Satu bagian website: menyimpan salinan kerja (draft), lalu PUT ke API saat disimpan
 function EditorBagian<K extends KunciKonten>({
   kunci,
   judul,
@@ -394,6 +391,46 @@ export default function EditorWebsite() {
                 <Teks label="Judul besar" value={d.judulBesar} onChange={(v) => set({ ...d, judulBesar: v })} />
                 <Teks label="Teks hak cipta" value={d.hakCipta} onChange={(v) => set({ ...d, hakCipta: v })} />
                 <Teks label="Tombol kembali ke atas" value={d.tombolKembali} onChange={(v) => set({ ...d, tombolKembali: v })} />
+                
+                <hr className="my-4" />
+                <div className="fw-semibold small mb-2 text-uppercase text-muted">Info Tambahan di Footer</div>
+                
+                <Teks 
+                  label="Alamat" 
+                  baris={2} 
+                  value={d.alamat || ""} 
+                  onChange={(v) => set({ ...d, alamat: v })} 
+                />
+                
+                <DaftarEditor
+                  judul="Sosial Media"
+                  items={d.sosial || []}
+                  onChange={(sosial) => set({ ...d, sosial })}
+                  itemBaru={() => ({ label: "Instagram", href: "https://", ikon: "bx bxl-instagram" })}
+                  labelTambah="Tambah media sosial"
+                  renderItem={(item, ubah) => (
+                    <>
+                      <Form.Group className="mb-3">
+                        <Form.Label className="fw-semibold small mb-1">Jenis Sosmed</Form.Label>
+                        <Form.Select
+                          value={item.ikon}
+                          onChange={(e) => {
+                            const ikon = e.target.value;
+                            const nama = PILIHAN_IKON.find((p) => p.nilai === ikon)?.label ?? item.label;
+                            ubah({ ...item, ikon, label: nama });
+                          }}
+                        >
+                          {PILIHAN_IKON.map((p) => (
+                            <option key={p.nilai} value={p.nilai}>
+                              {p.label}
+                            </option>
+                          ))}
+                        </Form.Select>
+                      </Form.Group>
+                      <Teks label="Link (https://...)" value={item.href} onChange={(v) => ubah({ ...item, href: v })} />
+                    </>
+                  )}
+                />
               </>
             )}
           />
